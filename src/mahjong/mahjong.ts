@@ -73,6 +73,8 @@ function deal(t: T) {
     left: t.secret.wall.length, indicators: [t.secret.dead[4]], last: null, result: null,
     seats: t.seats.map((): SeatView => ({ discards: [], melds: [], riichi: false, count: 13 })),
   });
+  // A hand can be ready from the start.
+  t.seats.forEach(seat => refresh(t, seat));
   t.event('deal', { wind: v.wind, dealer: v.dealer, honba: v.honba });
   draw(t, v.dealer);
 }

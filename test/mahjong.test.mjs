@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createTableExecutor } from '@perabel-hub/game-core';
 import { mahjong } from '../dist/mahjong/mahjong.js';
 import { basePoints, doraOf, scoreWin, waits } from '../dist/mahjong/hand.js';
-import { contract, playOut, table } from './table.mjs';
+import { contract, playOut, room, table } from './table.mjs';
 
 const pick = (t, list) => list[t.random(list.length)];
 const choose = (t, seat) => {
@@ -135,4 +136,24 @@ test('a missed win blocks later wins on discards', () => {
   assert.ok(t.hands[2].can.ron && t.state.turnHidden);
   t.send(2, { type: 'call', call: 'none' });
   assert.ok(t.state.secret.missed[2] && t.hands[2].furiten);
+});
+
+/** Deals exactly these hands, by answering the shuffle with the swaps that lead there. */
+function dealt(hands, draws) {
+  const known = [...hands.flat(), ...draws], rest = Array.from({ length: 136 }, (_, i) => i).filter(tile => !known.includes(tile));
+  const wanted = [...rest.splice(0, 14), ...hands.flatMap(hand => [...hand, ...rest.splice(0, 13 - hand.length)]), ...draws, ...rest];
+  const pack = Array.from({ length: 136 }, (_, i) => i);
+  const random = max => {
+    const j = pack.indexOf(wanted[max - 1]);
+    [pack[max - 1], pack[j]] = [pack[j], pack[max - 1]];
+    return j;
+  };
+  return createTableExecutor(mahjong, { random, clock: () => 1000 })({ version: 1, gameType: 'mahjong', operation: 'start', actor: 'p0', room: room(mahjong) }).tableGame;
+}
+test('a hand that is ready when dealt can win at once', () => {
+  const win = tiles('1p')[0];
+  const hand = tiles('234m567m678s55p23p'), first = dealt([hand, [], [], []], [win]);
+  assert.deepEqual(first.hands[0].waits, waits(hand));
+  assert.equal(first.hands[0].drawn, win);
+  assert.equal(first.hands[0].can.tsumo, true);
 });
