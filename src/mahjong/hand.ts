@@ -46,11 +46,11 @@ const sevenPairs = (counts: number[]) => counts.filter(n => n === 2).length === 
 const thirteen = (counts: number[]) => EDGES.every(k => counts[k]) && counts.every((n, k) => !n || isEdge(k));
 const complete = (counts: number[]) => standard(counts).length > 0 || sevenPairs(counts) || thirteen(counts);
 
-/** Kinds that finish a hand one tile short. Melds are left out of `tiles`. */
-export function waits(tiles: number[]): number[] {
-  const counts = countKinds(tiles), out: number[] = [];
+/** Kinds that finish a hand one tile short. A kind of which the hand and its melds hold all four is no wait. */
+export function waits(tiles: number[], melded: number[] = []): number[] {
+  const counts = countKinds(tiles), held = countKinds(melded), out: number[] = [];
   for (let k = 0; k < KINDS; k++) {
-    if (counts[k] === 4) continue;
+    if (counts[k] + held[k] >= 4) continue;
     const near = isHonor(k) ? counts[k] > 0 : [-2, -1, 0, 1, 2].some(d => k + d >= 0 && Math.floor((k + d) / 9) === Math.floor(k / 9) && counts[k + d] > 0);
     if (!near && !isEdge(k)) continue;
     counts[k]++;
