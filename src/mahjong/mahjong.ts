@@ -79,9 +79,11 @@ function deal(t: T) {
   draw(t, v.dealer);
 }
 
+const melded = (t: T, seat: number) => t.view.seats[seat].melds.flatMap(m => m.tiles);
+
 function refresh(t: T, seat: number) {
   const hand = t.hands[seat];
-  hand.waits = waits(hand.tiles);
+  hand.waits = waits(hand.tiles, melded(t, seat));
   hand.furiten = t.secret.missed[seat] || t.view.seats[seat].discards.some(d => hand.waits.includes(kindOf(d.tile)));
 }
 
@@ -123,7 +125,7 @@ function choose(t: T, seat: number, banned: number[] = []) {
     if (secret.turns[seat] === 0 && !secret.interrupted && new Set(all.map(kindOf).filter(isEdge)).size >= 9) can.nine = true;
     if (!locked && closed(t, seat) && t.scores[seat] >= 1000 && v.left >= 4) {
       const ready = all.filter((tile, i) => all.findIndex(o => kindOf(o) === kindOf(tile)) === i)
-        .filter(tile => waits(all.filter(o => o !== tile)).length).map(kindOf);
+        .filter(tile => waits(all.filter(o => o !== tile), melded(t, seat)).length).map(kindOf);
       if (ready.length) can.riichi = all.filter(tile => ready.includes(kindOf(tile)));
     }
     if (v.left > 0 && secret.kans < 4) {
@@ -133,7 +135,7 @@ function choose(t: T, seat: number, banned: number[] = []) {
         if (!locked) return [kind * 4];
         // After riichi a kan may not change what the hand waits for.
         if (kindOf(drawn) !== kind) return [];
-        const after = waits(hand.tiles.filter(tile => kindOf(tile) !== kind));
+        const after = waits(hand.tiles.filter(tile => kindOf(tile) !== kind), [...melded(t, seat), ...all.filter(tile => kindOf(tile) === kind)]);
         return after.join() === hand.waits.join() ? [kind * 4] : [];
       });
       if (!locked) for (const m of v.seats[seat].melds) if (m.type === 'pon')

@@ -125,6 +125,20 @@ test('tiles and points are conserved through whole games', () => {
 const setup = (hand, drawn, edit = () => {}) => table(mahjong, { seed: 1 }).start().edit(s => {
   s.hands[0].tiles = tiles(hand); s.hands[0].waits = waits(tiles(hand)); s.hands[0].drawn = tiles(drawn)[0]; edit(s);
 });
+test('a kind held in an own kan is no wait', () => {
+  assert.deepEqual(waits(tiles('23m456p789s22z'), tiles('1111m')), [3]);
+  // Only 3m would finish the hand, and all four are in the kan.
+  const t = setup('33312m456p789s22z', '7z', s => {
+    s.hands[0].drawn = 8 + [0, 1, 2, 3].find(i => !s.hands[0].tiles.includes(8 + i));
+    s.hands[0].can = { discard: [], kan: [8] };
+    // The tile that replaces the kan helps nobody.
+    s.secret.dead[0] = tiles('7z')[0];
+  });
+  t.send(0, { type: 'kan', tile: 8 }).settle();
+  assert.equal(t.view.seats[0].melds[0].type, 'ankan');
+  assert.deepEqual(t.hands[0].waits, []);
+  assert.equal(t.hands[0].can.riichi, undefined);
+});
 test('a missed win blocks later wins on discards', () => {
   const t = setup('123m456p789s1234z', '9m', s => {
     s.hands[2] = { tiles: tiles('234567m22p34678s'), waits: waits(tiles('234567m22p34678s')), drawn: null, furiten: false, can: {} };
