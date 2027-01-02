@@ -1,5 +1,6 @@
 import { createTableExecutor, type OptionValues, type Table, type TableAction, type TableGame } from '@perabel-hub/game-core';
 import { countKinds, doraOf, isEdge, isHonor, kindOf, scoreWin, waits, type Group, type WinScore } from './hand.js';
+import { showWait } from './show.js';
 
 export const options = {
   length: { values: ['east', 'south'], default: 'east' },
@@ -19,6 +20,8 @@ export interface RoundResult {
   type: 'win' | 'draw' | 'nine'; wins: Win[]; gains: number[]; ura: number[];
   /** Hands shown after an exhausted wall. */
   tenpai: { seat: number; tiles: number[]; waits: number[] }[];
+  /** Seconds from the end of this hand until the next one is dealt by itself. Missing once the game is over. */
+  wait?: number;
 }
 export interface MahjongView {
   /** 0 is the east round. */
@@ -354,7 +357,9 @@ function finishRound(t: T, result: RoundResult, stays: boolean, resets: boolean)
   }
   v.honba = resets ? 0 : v.honba + 1;
   t.secret.declaring = null;
-  t.ask('roundEnd', t.seats, 30);
+  // A great hand is shown for longer than a small one. The next hand comes as soon as every player has asked for it.
+  result.wait = showWait(result);
+  t.ask('roundEnd', t.seats, result.wait);
   // Applied when the next round is dealt, so that the finished table keeps its dealer.
   t.secret.turns = [stays ? 0 : 1, 0, 0, 0];
 }
